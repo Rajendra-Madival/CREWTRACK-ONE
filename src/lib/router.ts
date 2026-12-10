@@ -19,17 +19,17 @@ export const TAB_TO_PATH: Record<SidebarTab, string> = {
 };
 
 export const TAB_TITLES: Record<SidebarTab, string> = {
-  dashboard: 'Dashboard',
-  overview: 'Opportunities',
+  dashboard: 'Home',
+  overview: 'Events',
   hackathons: 'Hackathons',
   internships: 'Internships',
-  payments: 'Payments Monitor',
+  payments: 'Fees',
   urgent: 'Urgent Deadlines',
   resources: 'Resources',
-  logbook: 'Development Logbook',
+  logbook: 'Dev Logbook',
   matches: 'AI Skill Match',
-  team: 'Team & Roster',
-  changelog: 'ChangeLog & Docs',
+  team: 'Team',
+  changelog: 'ChangeLogs & Docs',
 };
 
 const PATH_TO_TAB: Record<string, SidebarTab> = {

@@ -66,7 +66,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'action-add-opp',
         group: 'Quick Actions',
-        label: 'Add Opportunity',
+        label: 'Add Event',
         subtitle: 'Log a new hackathon or internship',
         accent: true,
         icon: <Plus className="w-4 h-4" />,
@@ -92,8 +92,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'nav-dashboard',
         group: 'Go To',
-        label: 'Overview',
-        subtitle: 'Team metrics, timeline, notes & activity',
+        label: 'Home',
+        subtitle: 'Summary, upcoming deadlines & quick notes',
         icon: <Home className="w-4 h-4" />,
         onTrigger: () => {
           onClose();
@@ -103,7 +103,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'nav-overview',
         group: 'Go To',
-        label: 'Opportunities',
+        label: 'Events',
         subtitle: 'All joined hackathons & internships',
         icon: <LayoutGrid className="w-4 h-4" />,
         onTrigger: () => {
@@ -112,21 +112,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         },
       },
       {
-        id: 'nav-matches',
-        group: 'Go To',
-        label: 'AI Skill Match',
-        subtitle: 'Discover events matching your stack',
-        icon: <Sparkles className="w-4 h-4 text-[#F25C2A]" />,
-        onTrigger: () => {
-          onClose();
-          onSelectTab('matches');
-        },
-      },
-      {
         id: 'nav-payments',
         group: 'Go To',
-        label: 'Payments Monitor',
-        subtitle: 'Split entry fees & track settlements',
+        label: 'Fees & Splits',
+        subtitle: 'Split entry fees & mark settlements',
         icon: <Coins className="w-4 h-4" />,
         onTrigger: () => {
           onClose();
@@ -134,32 +123,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         },
       },
       {
-        id: 'nav-resources',
-        group: 'Go To',
-        label: 'Resources',
-        subtitle: 'Shared starter repos, decks & links',
-        icon: <FolderGit2 className="w-4 h-4" />,
-        onTrigger: () => {
-          onClose();
-          onSelectTab('resources');
-        },
-      },
-      {
-        id: 'nav-logbook',
-        group: 'Go To',
-        label: 'Development Logbook',
-        subtitle: 'Day-by-day engineering history',
-        icon: <BookOpenText className="w-4 h-4" />,
-        onTrigger: () => {
-          onClose();
-          onSelectTab('logbook');
-        },
-      },
-      {
         id: 'nav-team',
         group: 'Go To',
-        label: 'Team & Roster',
-        subtitle: 'Members, specialties & invite code',
+        label: 'Team',
+        subtitle: 'Invite code, members & workspace settings',
         icon: <Users className="w-4 h-4" />,
         onTrigger: () => {
           onClose();
@@ -167,10 +134,43 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         },
       },
       {
+        id: 'nav-resources',
+        group: 'Go To',
+        label: 'Shared Resources',
+        subtitle: 'Starter repos, decks & prep links (More)',
+        icon: <FolderGit2 className="w-4 h-4" />,
+        onTrigger: () => {
+          onClose();
+          onSelectTab('resources');
+        },
+      },
+      {
+        id: 'nav-matches',
+        group: 'Go To',
+        label: 'AI Skill Match',
+        subtitle: 'Discover events matching your stack (More)',
+        icon: <Sparkles className="w-4 h-4 text-[#F25C2A]" />,
+        onTrigger: () => {
+          onClose();
+          onSelectTab('matches');
+        },
+      },
+      {
+        id: 'nav-logbook',
+        group: 'Go To',
+        label: 'Dev Logbook',
+        subtitle: 'Day-by-day engineering history (More)',
+        icon: <BookOpenText className="w-4 h-4" />,
+        onTrigger: () => {
+          onClose();
+          onSelectTab('logbook');
+        },
+      },
+      {
         id: 'nav-changelog',
         group: 'Go To',
         label: 'ChangeLogs & Docs',
-        subtitle: 'Interactive guide & release Version History',
+        subtitle: 'Interactive guide & Version History (More)',
         icon: <History className="w-4 h-4" />,
         onTrigger: () => {
           onClose();

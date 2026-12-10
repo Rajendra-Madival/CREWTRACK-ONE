@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { User } from 'firebase/auth';
 import { signInWithPopup, signOut } from 'firebase/auth';
-import { Layers, LogOut } from 'lucide-react';
+import { ChevronDown, ChevronUp, Layers, LogOut } from 'lucide-react';
 import { auth, googleProvider } from '../lib/firebase';
 import { createTeamWorkspace, joinTeamByInviteCode } from '../services/workspaceService';
 import { CURRENCY_META, SPECIALTY_SUGGESTIONS, type CurrencyCode } from '../types/tracker';
@@ -32,6 +32,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   const [currency, setCurrency] = useState<CurrencyCode>('INR');
   const [specialty, setSpecialty] = useState('Full-Stack');
   const [inviteCode, setInviteCode] = useState('');
+  const [showOptions, setShowOptions] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -134,10 +135,10 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         <div className="w-full max-w-lg bg-white border border-stone-200/80 rounded-2xl p-6 sm:p-8">
           <div className="flex items-center gap-2.5 text-stone-900 mb-2">
             <Layers className="w-5 h-5 text-[#F25C2A] shrink-0" />
-            <h1 className="text-xl font-bold tracking-tight">Set up your team workspace</h1>
+            <h1 className="text-xl font-bold tracking-tight">Set up your squad workspace</h1>
           </div>
           <p className="text-sm text-stone-600 mb-6">
-            Create a new shared ledger for your squad, or enter an invite code from a teammate.
+            Just enter a team name to start, or paste an invite code from a teammate.
           </p>
 
           <div className="grid grid-cols-2 gap-1 p-1 bg-stone-100 rounded-xl mb-6">
@@ -173,39 +174,20 @@ export const AuthGate: React.FC<AuthGateProps> = ({
 
           <form onSubmit={handleWorkspaceSubmit} className="space-y-4">
             {mode === 'create' ? (
-              <>
-                <div>
-                  <label className="block text-xs font-medium text-stone-600 mb-1.5">
-                    Team Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={100}
-                    value={teamName}
-                    onChange={(e) => setTeamName(e.target.value)}
-                    placeholder="e.g. ByteBuilders Squad"
-                    className="w-full px-3.5 py-2 text-sm text-stone-900 bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-900 min-h-[40px]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-stone-600 mb-1.5">
-                    Default Fee Currency
-                  </label>
-                  <select
-                    value={currency}
-                    onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                    className="w-full px-3.5 py-2 text-sm text-stone-900 bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-900 min-h-[40px]"
-                  >
-                    {Object.entries(CURRENCY_META).map(([code, meta]) => (
-                      <option key={code} value={code}>
-                        {meta.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </>
+              <div>
+                <label className="block text-xs font-medium text-stone-600 mb-1.5">
+                  Team Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={100}
+                  value={teamName}
+                  onChange={(e) => setTeamName(e.target.value)}
+                  placeholder="e.g. ByteBuilders Squad"
+                  className="w-full px-3.5 py-2 text-sm text-stone-900 bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-900 min-h-[42px]"
+                />
+              </div>
             ) : (
               <div>
                 <label className="block text-xs font-medium text-stone-600 mb-1.5">
@@ -218,19 +200,62 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                   value={inviteCode}
                   onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
                   placeholder="CREW-XXXXXX"
-                  className="w-full px-3.5 py-2 text-sm font-mono uppercase text-stone-900 bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-900 min-h-[40px]"
+                  className="w-full px-3.5 py-2 text-sm font-mono uppercase text-stone-900 bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-900 min-h-[42px]"
                 />
               </div>
             )}
 
-            <DropdownWithCustom
-              label="Your Primary Role / Specialty"
-              value={specialty}
-              options={SPECIALTY_SUGGESTIONS}
-              onChange={setSpecialty}
-              maxLength={80}
-              placeholder="Enter custom specialty..."
-            />
+            <div>
+              <button
+                type="button"
+                aria-expanded={showOptions}
+                onClick={() => setShowOptions((prev) => !prev)}
+                className="w-full flex items-center justify-between gap-2 px-3.5 py-2 text-xs font-medium text-stone-600 bg-stone-50 hover:bg-stone-100 border border-stone-200/80 rounded-xl transition-colors cursor-pointer min-h-[40px]"
+              >
+                <span>
+                  {mode === 'create'
+                    ? `Optional: Role (${specialty}) & Currency (${currency})`
+                    : `Optional: Your Role (${specialty})`}
+                </span>
+                {showOptions ? (
+                  <ChevronUp className="w-4 h-4 text-stone-500 shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-stone-500 shrink-0" />
+                )}
+              </button>
+
+              {showOptions && (
+                <div className="mt-3 space-y-3 pt-1">
+                  {mode === 'create' && (
+                    <div>
+                      <label className="block text-xs font-medium text-stone-600 mb-1.5">
+                        Default Fee Currency
+                      </label>
+                      <select
+                        value={currency}
+                        onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+                        className="w-full px-3.5 py-2 text-sm text-stone-900 bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-900 min-h-[40px]"
+                      >
+                        {Object.entries(CURRENCY_META).map(([code, meta]) => (
+                          <option key={code} value={code}>
+                            {meta.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <DropdownWithCustom
+                    label="Your Primary Role / Specialty"
+                    value={specialty}
+                    options={SPECIALTY_SUGGESTIONS}
+                    onChange={setSpecialty}
+                    maxLength={80}
+                    placeholder="Enter custom specialty..."
+                  />
+                </div>
+              )}
+            </div>
 
             {formError && (
               <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
@@ -248,8 +273,8 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                   ? 'Creating workspace...'
                   : 'Joining team...'
                 : mode === 'create'
-                  ? 'Create Team Workspace'
-                  : 'Join Team Workspace'}
+                  ? 'Create & Enter'
+                  : 'Join Team'}
             </button>
           </form>
         </div>

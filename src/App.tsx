@@ -3,9 +3,11 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { collection, doc, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import {
   Bell,
+  BookOpenText,
   CalendarDays,
   ChevronDown,
   Download,
+  FolderGit2,
   HelpCircle,
   History,
   Home,
@@ -18,7 +20,6 @@ import {
   Search,
   SlidersHorizontal,
   Sparkles,
-  Users,
 } from 'lucide-react';
 import { AuthGate } from './components/AuthGate';
 import { BrandLogo } from './components/BrandLogo';
@@ -94,7 +95,6 @@ import {
   type OpportunityParticipant,
   type OpportunityStatus,
   type SidebarTab,
-  type TeamActivity,
   type TeamMember,
   type TeamNote,
   type TeamNoteInput,
@@ -114,12 +114,10 @@ function WorkspaceApp() {
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [resources, setResources] = useState<TeamResource[]>([]);
-  const [activities, setActivities] = useState<TeamActivity[]>([]);
   const [notes, setNotes] = useState<TeamNote[]>([]);
   const [logbookEntries, setLogbookEntries] = useState<LogbookEntry[]>([]);
   const [dataLoading, setDataLoading] = useState(false);
   const [resourcesLoading, setResourcesLoading] = useState(false);
-  const [activitiesLoading, setActivitiesLoading] = useState(false);
   const [notesLoading, setNotesLoading] = useState(false);
   const [logbookLoading, setLogbookLoading] = useState(false);
 
@@ -142,9 +140,11 @@ function WorkspaceApp() {
   const [teamSwitchOpen, setTeamSwitchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [seeding, setSeeding] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement | null>(null);
   const accountMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -172,6 +172,7 @@ function WorkspaceApp() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setAccountMenuOpen(false);
+        setMoreMenuOpen(false);
         setCommandOpen((prev) => !prev);
       } else if (
         e.key === '/' &&
@@ -185,6 +186,7 @@ function WorkspaceApp() {
       ) {
         e.preventDefault();
         setAccountMenuOpen(false);
+        setMoreMenuOpen(false);
         setCommandOpen(true);
       }
     };
@@ -192,16 +194,22 @@ function WorkspaceApp() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [user, activeTeam]);
 
-  // Close account dropdown on outside click or Escape
+  // Close More & Account dropdowns on outside click or Escape
   useEffect(() => {
-    if (!accountMenuOpen) return;
+    if (!accountMenuOpen && !moreMenuOpen) return;
     const handlePointer = (e: MouseEvent) => {
       if (accountMenuRef.current && !accountMenuRef.current.contains(e.target as Node)) {
         setAccountMenuOpen(false);
       }
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+        setMoreMenuOpen(false);
+      }
     };
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setAccountMenuOpen(false);
+      if (e.key === 'Escape') {
+        setAccountMenuOpen(false);
+        setMoreMenuOpen(false);
+      }
     };
     window.addEventListener('mousedown', handlePointer);
     window.addEventListener('keydown', handleEsc);
@@ -209,7 +217,7 @@ function WorkspaceApp() {
       window.removeEventListener('mousedown', handlePointer);
       window.removeEventListener('keydown', handleEsc);
     };
-  }, [accountMenuOpen]);
+  }, [accountMenuOpen, moreMenuOpen]);
 
   const setActiveTab = (tab: SidebarTab, queryOverride?: Partial<OpportunityQueryState>) => {
     const search = queryOverride ? buildOpportunitySearch(queryOverride) : '';
@@ -264,7 +272,6 @@ function WorkspaceApp() {
         setMembers([]);
         setOpportunities([]);
         setResources([]);
-        setActivities([]);
         setNotes([]);
         setLogbookEntries([]);
         setAuthLoading(false);
@@ -294,7 +301,6 @@ function WorkspaceApp() {
       setMembers([]);
       setOpportunities([]);
       setResources([]);
-      setActivities([]);
       setNotes([]);
       setLogbookEntries([]);
       return;
@@ -303,14 +309,12 @@ function WorkspaceApp() {
     setReadAlertIds(loadReadAlertIds(activeTeamId));
     setDataLoading(true);
     setResourcesLoading(true);
-    setActivitiesLoading(true);
     setNotesLoading(true);
     setLogbookLoading(true);
     const teamPath = `teams/${activeTeamId}`;
     const membersPath = `teams/${activeTeamId}/members`;
     const oppsPath = `teams/${activeTeamId}/opportunities`;
     const resourcesPath = `teams/${activeTeamId}/resources`;
-    const activitiesPath = `teams/${activeTeamId}/activities`;
     const notesPath = `teams/${activeTeamId}/notes`;
     const logbookPath = `teams/${activeTeamId}/logbook`;
 
@@ -359,20 +363,6 @@ function WorkspaceApp() {
       (error) => handleFirestoreError(error, OperationType.LIST, resourcesPath),
     );
 
-    const unsubActivities = onSnapshot(
-      query(
-        collection(db, 'teams', activeTeamId, 'activities'),
-        orderBy('createdAt', 'desc'),
-        limit(40),
-      ),
-      (snap) => {
-        const list = snap.docs.map((d) => d.data() as TeamActivity);
-        setActivities(list);
-        setActivitiesLoading(false);
-      },
-      (error) => handleFirestoreError(error, OperationType.LIST, activitiesPath),
-    );
-
     const unsubNotes = onSnapshot(
       query(
         collection(db, 'teams', activeTeamId, 'notes'),
@@ -405,7 +395,6 @@ function WorkspaceApp() {
       unsubMembers();
       unsubOpps();
       unsubResources();
-      unsubActivities();
       unsubNotes();
       unsubLogbook();
     };
@@ -960,11 +949,9 @@ function WorkspaceApp() {
   };
 
   const topTabs: Array<{ id: SidebarTab; label: string }> = [
-    { id: 'dashboard', label: 'Overview' },
-    { id: 'overview', label: 'Opportunities' },
-    { id: 'payments', label: 'Payments' },
-    { id: 'resources', label: 'Resources' },
-    { id: 'logbook', label: 'Logbook' },
+    { id: 'dashboard', label: 'Home' },
+    { id: 'overview', label: 'Events' },
+    { id: 'payments', label: 'Fees' },
     { id: 'team', label: 'Team' },
   ];
 
@@ -973,6 +960,12 @@ function WorkspaceApp() {
     activeTab === 'hackathons' ||
     activeTab === 'internships' ||
     activeTab === 'urgent';
+
+  const isMoreTab =
+    activeTab === 'resources' ||
+    activeTab === 'matches' ||
+    activeTab === 'logbook' ||
+    activeTab === 'changelog';
 
   return (
     <div className="min-h-screen bg-[#F5F5F4] flex flex-col">
@@ -1063,12 +1056,137 @@ function WorkspaceApp() {
               )}
             </button>
 
+            {/* Quiet More Tools Menu (Desktop) */}
+            <div className="relative hidden lg:block" ref={moreMenuRef}>
+              <button
+                type="button"
+                aria-expanded={moreMenuOpen}
+                aria-haspopup="menu"
+                onClick={() => {
+                  setAccountMenuOpen(false);
+                  setMoreMenuOpen((prev) => !prev);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xl border transition-colors cursor-pointer min-h-[40px] whitespace-nowrap shrink-0 ${
+                  isMoreTab
+                    ? 'bg-stone-900 text-white border-stone-900'
+                    : 'bg-white text-stone-700 border-stone-200/80 hover:bg-stone-50 hover:text-stone-900'
+                }`}
+              >
+                <span>More</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 shrink-0 ${
+                    isMoreTab ? 'text-stone-300' : 'text-stone-500'
+                  }`}
+                />
+              </button>
+
+              {moreMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Secondary workspace tools"
+                  className="absolute right-0 mt-2 w-60 bg-white border border-stone-200 rounded-2xl shadow-xl py-2 z-40"
+                >
+                  <div className="px-1.5 space-y-0.5">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        setActiveTab('resources');
+                      }}
+                      className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 text-xs font-medium rounded-xl cursor-pointer min-h-[38px] ${
+                        activeTab === 'resources'
+                          ? 'bg-stone-100 text-stone-900'
+                          : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2.5">
+                        <FolderGit2 className="w-3.5 h-3.5 text-stone-500" />
+                        Shared Resources
+                      </span>
+                      {sidebarCounts.resources > 0 && (
+                        <span className="font-mono tabular-nums text-[11px] text-stone-500">
+                          {sidebarCounts.resources}
+                        </span>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        setActiveTab('matches');
+                      }}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-xl cursor-pointer min-h-[38px] ${
+                        activeTab === 'matches'
+                          ? 'bg-stone-100 text-stone-900'
+                          : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900'
+                      }`}
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-[#F25C2A]" />
+                      AI Skill Match
+                    </button>
+                  </div>
+
+                  <div className="mt-2 pt-2 border-t border-stone-100 px-1.5 space-y-0.5">
+                    <p className="px-3 py-1 text-[11px] font-medium text-stone-400">
+                      Builder &amp; Docs
+                    </p>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        setActiveTab('logbook');
+                      }}
+                      className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 text-xs font-medium rounded-xl cursor-pointer min-h-[38px] ${
+                        activeTab === 'logbook'
+                          ? 'bg-stone-100 text-stone-900'
+                          : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2.5">
+                        <BookOpenText className="w-3.5 h-3.5 text-stone-500" />
+                        Dev Logbook
+                      </span>
+                      {sidebarCounts.logbook > 0 && (
+                        <span className="font-mono tabular-nums text-[11px] text-stone-500">
+                          {sidebarCounts.logbook}
+                        </span>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        setActiveTab('changelog');
+                      }}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-xl cursor-pointer min-h-[38px] ${
+                        activeTab === 'changelog'
+                          ? 'bg-stone-100 text-stone-900'
+                          : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900'
+                      }`}
+                    >
+                      <History className="w-3.5 h-3.5 text-stone-500" />
+                      ChangeLogs &amp; Docs
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <div className="relative" ref={accountMenuRef}>
               <button
                 type="button"
                 aria-expanded={accountMenuOpen}
                 aria-haspopup="menu"
-                onClick={() => setAccountMenuOpen((prev) => !prev)}
+                onClick={() => {
+                  setMoreMenuOpen(false);
+                  setAccountMenuOpen((prev) => !prev);
+                }}
                 className="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 bg-white border border-stone-200/80 rounded-xl hover:bg-stone-50 transition-colors cursor-pointer min-h-[40px]"
               >
                 {user.photoURL ? (
@@ -1134,51 +1252,12 @@ function WorkspaceApp() {
                       role="menuitem"
                       onClick={() => {
                         setAccountMenuOpen(false);
-                        setActiveTab('matches');
-                      }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 rounded-xl cursor-pointer min-h-[38px]"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-[#F25C2A]" />
-                      AI Skill Match
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setAccountMenuOpen(false);
-                        setActiveTab('team');
-                      }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 rounded-xl cursor-pointer min-h-[38px]"
-                    >
-                      <Users className="w-3.5 h-3.5 text-stone-500" />
-                      Team &amp; Roster
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setAccountMenuOpen(false);
                         setTeamSwitchOpen(true);
                       }}
                       className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 rounded-xl cursor-pointer min-h-[38px]"
                     >
                       <PlusCircle className="w-3.5 h-3.5 text-stone-500" />
                       Create or Join Team
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setAccountMenuOpen(false);
-                        setActiveTab('changelog');
-                      }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 rounded-xl cursor-pointer min-h-[38px]"
-                    >
-                      <History className="w-3.5 h-3.5 text-stone-500" />
-                      ChangeLogs &amp; Docs
                     </button>
 
                     <button
@@ -1238,29 +1317,17 @@ function WorkspaceApp() {
               currentUserId={user.uid}
               isAdmin={isAdmin}
               opportunities={opportunities}
-              resources={resources}
-              activities={activities}
-              activitiesLoading={activitiesLoading}
               notes={notes}
               notesLoading={notesLoading}
-              members={members}
               defaultCurrency={activeTeam.currency}
               onNavigateTab={setActiveTab}
               onSelectOpp={(opp) => setSelectedOppId(opp.id)}
-              onFilterByMember={(uid) => {
-                if (members.some((m) => m.uid === uid)) {
-                  setActiveTab('overview', { member: uid });
-                } else {
-                  setActiveTab('overview');
-                }
-              }}
               onOpenAddModal={() => {
                 setEditingOpp(null);
                 setDraftOpp(null);
                 setModalOpen(true);
               }}
               onOpenImportModal={() => setImportModalOpen(true)}
-              onOpenSkillMatch={() => setActiveTab('matches')}
               onSeedSamples={handleSeedSamples}
               onSaveNote={handleSaveNote}
               onToggleNotePinned={handleToggleNotePinned}
@@ -1290,10 +1357,10 @@ function WorkspaceApp() {
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <h1 className="text-2xl font-bold tracking-tight text-stone-900">
-                    Payments Monitor
+                    Fees &amp; Splits
                   </h1>
                   <p className="text-sm text-stone-500 mt-0.5">
-                    Track fee shares across teammates and mark payments settled.
+                    Split registration costs fairly and mark teammate shares paid.
                   </p>
                 </div>
               </div>
@@ -1330,10 +1397,10 @@ function WorkspaceApp() {
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
                   <h1 className="text-2xl font-bold tracking-tight text-stone-900">
-                    Team &amp; Roster
+                    Team &amp; Invite Code
                   </h1>
                   <p className="text-sm text-stone-500 mt-0.5">
-                    Manage members, specialties, and workspace invite codes.
+                    Share your invite code and manage teammate roles.
                   </p>
                 </div>
 
@@ -1371,8 +1438,8 @@ function WorkspaceApp() {
                       : activeTab === 'internships'
                         ? 'Internships'
                         : activeTab === 'urgent'
-                          ? 'Urgent Deadlines'
-                          : 'All Joined Opportunities'}
+                          ? 'Closing Soon'
+                          : 'All Joined Events'}
                   </h1>
                   <p className="text-sm text-stone-500 mt-0.5">
                     Filter by stage, deadline, fee status, or teammate role.
@@ -1399,7 +1466,7 @@ function WorkspaceApp() {
                     className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#F25C2A] rounded-xl hover:bg-[#e05222] shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
                   >
                     <Plus className="w-4 h-4" />
-                    Add Opportunity
+                    Add Event
                   </button>
                 </div>
               </div>
@@ -1746,7 +1813,7 @@ function WorkspaceApp() {
             setDraftOpp(null);
             setModalOpen(true);
           }}
-          aria-label="Add opportunity"
+          aria-label="Add event"
           className="flex items-center justify-center cursor-pointer"
         >
           <span className="w-12 h-11 rounded-2xl bg-[#F25C2A] hover:bg-[#e05222] text-white shadow-sm flex items-center justify-center transition-colors">
@@ -1770,6 +1837,7 @@ function WorkspaceApp() {
             activeTab === 'payments' ||
             activeTab === 'resources' ||
             activeTab === 'logbook' ||
+            activeTab === 'changelog' ||
             activeTab === 'matches' ||
             activeTab === 'team'
               ? 'text-[#F25C2A]'

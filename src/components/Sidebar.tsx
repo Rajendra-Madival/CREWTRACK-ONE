@@ -2,8 +2,6 @@ import React, { useEffect } from 'react';
 import type { User } from 'firebase/auth';
 import {
   BookOpenText,
-  Briefcase,
-  Clock,
   Coins,
   FolderGit2,
   History,
@@ -12,7 +10,6 @@ import {
   LogOut,
   PlusCircle,
   Sparkles,
-  Trophy,
   Users,
   X,
 } from 'lucide-react';
@@ -65,48 +62,64 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen, onCloseMobile]);
 
-  const navItems: Array<{
+  const isEventsTab =
+    activeTab === 'overview' ||
+    activeTab === 'hackathons' ||
+    activeTab === 'internships' ||
+    activeTab === 'urgent';
+
+  const coreItems: Array<{
+    id: SidebarTab;
+    label: string;
+    active: boolean;
+    count?: number;
+    icon: React.ReactNode;
+  }> = [
+    {
+      id: 'dashboard',
+      label: 'Home',
+      active: activeTab === 'dashboard',
+      icon: <Home className="w-4 h-4 shrink-0" />,
+    },
+    {
+      id: 'overview',
+      label: 'Events',
+      active: isEventsTab,
+      count: counts.all,
+      icon: <LayoutGrid className="w-4 h-4 shrink-0" />,
+    },
+    {
+      id: 'payments',
+      label: 'Fees',
+      active: activeTab === 'payments',
+      count: counts.pendingPayments,
+      icon: <Coins className="w-4 h-4 shrink-0" />,
+    },
+    {
+      id: 'team',
+      label: 'Team',
+      active: activeTab === 'team',
+      count: counts.members,
+      icon: <Users className="w-4 h-4 shrink-0" />,
+    },
+  ];
+
+  const moreItems: Array<{
     id: SidebarTab;
     label: string;
     count?: number;
     icon: React.ReactNode;
   }> = [
-    { id: 'dashboard', label: 'Dashboard', icon: <Home className="w-4 h-4 shrink-0" /> },
-    {
-      id: 'overview',
-      label: 'All Joined',
-      count: counts.all,
-      icon: <LayoutGrid className="w-4 h-4 shrink-0" />,
-    },
-    {
-      id: 'hackathons',
-      label: 'Hackathons',
-      count: counts.hackathons,
-      icon: <Trophy className="w-4 h-4 shrink-0" />,
-    },
-    {
-      id: 'internships',
-      label: 'Internships',
-      count: counts.internships,
-      icon: <Briefcase className="w-4 h-4 shrink-0" />,
-    },
-    {
-      id: 'payments',
-      label: 'Payments',
-      count: counts.pendingPayments,
-      icon: <Coins className="w-4 h-4 shrink-0" />,
-    },
-    {
-      id: 'urgent',
-      label: 'Urgent Deadlines',
-      count: counts.urgent,
-      icon: <Clock className="w-4 h-4 shrink-0" />,
-    },
     {
       id: 'resources',
-      label: 'Resources',
+      label: 'Shared Resources',
       count: counts.resources,
       icon: <FolderGit2 className="w-4 h-4 shrink-0" />,
+    },
+    {
+      id: 'matches',
+      label: 'AI Skill Match',
+      icon: <Sparkles className="w-4 h-4 shrink-0" />,
     },
     {
       id: 'logbook',
@@ -115,19 +128,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: <BookOpenText className="w-4 h-4 shrink-0" />,
     },
     {
-      id: 'matches',
-      label: 'AI Skill Match',
-      icon: <Sparkles className="w-4 h-4 shrink-0" />,
-    },
-    {
-      id: 'team',
-      label: 'Team & Roster',
-      count: counts.members,
-      icon: <Users className="w-4 h-4 shrink-0" />,
-    },
-    {
       id: 'changelog',
-      label: 'ChangeLog & Docs',
+      label: 'ChangeLogs & Docs',
       icon: <History className="w-4 h-4 shrink-0" />,
     },
   ];
@@ -184,17 +186,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onOpenCreateOrJoin();
                   onCloseMobile();
                 }}
-                className="w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-stone-600 hover:text-stone-900 rounded-lg cursor-pointer"
+                className="w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-stone-600 hover:text-stone-900 rounded-lg cursor-pointer min-h-[36px]"
               >
                 <PlusCircle className="w-3.5 h-3.5" />
                 Create or join another team
               </button>
             </div>
 
-            <nav className="flex-1 p-3 space-y-1 overflow-y-auto" aria-label="Workspace sections">
-              {navItems.map((item) => {
-                const isActive = activeTab === item.id;
-                return (
+            <nav className="flex-1 p-3 space-y-5 overflow-y-auto" aria-label="Workspace sections">
+              <div className="space-y-1">
+                <p className="px-3 text-[11px] font-medium text-stone-500">Workspace</p>
+                {coreItems.map((item) => (
                   <a
                     key={item.id}
                     href={TAB_TO_PATH[item.id]}
@@ -205,7 +207,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onCloseMobile();
                     }}
                     className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm font-medium rounded-xl transition-colors cursor-pointer min-h-[44px] ${
-                      isActive
+                      item.active
                         ? 'bg-stone-900 text-white'
                         : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
                     }`}
@@ -220,8 +222,42 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       </span>
                     )}
                   </a>
-                );
-              })}
+                ))}
+              </div>
+
+              <div className="pt-3 border-t border-stone-100 space-y-1">
+                <p className="px-3 text-[11px] font-medium text-stone-500">More Tools</p>
+                {moreItems.map((item) => {
+                  const isActive = activeTab === item.id;
+                  return (
+                    <a
+                      key={item.id}
+                      href={TAB_TO_PATH[item.id]}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                        e.preventDefault();
+                        onSelectTab(item.id);
+                        onCloseMobile();
+                      }}
+                      className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm font-medium rounded-xl transition-colors cursor-pointer min-h-[44px] ${
+                        isActive
+                          ? 'bg-stone-900 text-white'
+                          : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5 truncate">
+                        {item.icon}
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {item.count !== undefined && item.count > 0 && (
+                        <span className="text-xs font-mono tabular-nums opacity-80">
+                          {item.count}
+                        </span>
+                      )}
+                    </a>
+                  );
+                })}
+              </div>
             </nav>
 
             <div className="p-4 border-t border-stone-200 flex items-center justify-between gap-3">
@@ -235,7 +271,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 type="button"
                 onClick={onSignOut}
                 aria-label="Sign out"
-                className="p-2 text-stone-500 hover:text-stone-900 rounded-lg cursor-pointer"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded-xl cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
               </button>

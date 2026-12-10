@@ -403,12 +403,12 @@ export const OpportunityModal: React.FC<OpportunityModalProps> = ({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={editingOpp ? 'Edit Opportunity' : 'Add Opportunity'}
+        aria-label={editingOpp ? 'Edit Event' : 'Add Event'}
         className="relative z-10 w-full sm:max-w-2xl max-h-[92dvh] sm:max-h-[90vh] bg-white border border-stone-200/80 rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden"
       >
         <header className="px-5 sm:px-6 py-4 border-b border-stone-200/80 flex items-center justify-between shrink-0">
           <h2 className="text-base sm:text-lg font-bold text-stone-900">
-            {editingOpp ? 'Edit Opportunity' : 'Log Joined Hackathon or Internship'}
+            {editingOpp ? 'Edit Event' : 'Add Hackathon or Internship'}
           </h2>
           <button
             type="button"
@@ -439,7 +439,7 @@ export const OpportunityModal: React.FC<OpportunityModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-stone-600 mb-1">
-                Opportunity Title *
+                Event or Role Name *
               </label>
               <input
                 type="text"
@@ -872,7 +872,7 @@ export const OpportunityModal: React.FC<OpportunityModalProps> = ({
               disabled={saving}
               className="px-6 py-2.5 text-sm font-semibold text-white bg-[#F25C2A] rounded-xl hover:bg-[#e05222] shadow-xs disabled:opacity-60 transition-colors cursor-pointer min-h-[44px]"
             >
-              {saving ? 'Saving...' : editingOpp ? 'Save Changes' : 'Save Opportunity'}
+              {saving ? 'Saving...' : editingOpp ? 'Save Changes' : 'Save Event'}
             </button>
           </footer>
         </form>

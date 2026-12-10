@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, X, ChevronRight, ChevronLeft, Heart, Cat, Rocket, Coins, Sparkles as SparklesIcon } from 'lucide-react';
+import { Sparkles, X, ChevronRight, ChevronLeft, Heart, Cat } from 'lucide-react';
 import type { SidebarTab } from '../types/tracker';
 
 interface CatGuideModalProps {
@@ -17,30 +17,30 @@ const GUIDE_STEPS: Array<{
 }> = [
   {
     title: "Meow! Welcome to CrewTrack One!",
-    subtitle: "Your Super-Cute Team & Hackathon HQ",
-    description: "Hi there! I'm Whiskers, your coding assistant cat. I'm so excited you're here! Let me guide you through your new pink & polished squad workspace so you and your friends can ship projects with ease.",
+    subtitle: "Simple HQ for student hackathons & internships",
+    description: "Hi there! I'm Whiskers. Your Home tab keeps things calm with just your closing-soon summary, upcoming deadlines, and shared squad quick notes.",
     tip: "Tip: Everything syncs in real-time across your whole team!",
     targetTab: 'dashboard'
   },
   {
-    title: "Step 1: Opportunities & Deadlines",
+    title: "Step 1: Events & Deadlines",
     subtitle: "Never miss a submission date",
-    description: "Here in Opportunities, you can track hackathons and internships in table, card, or calendar mode. We'll highlight urgent deadlines closing within 7 days in bright orange!",
-    tip: "Tip: You can export events straight to your .ICS calendar.",
+    description: "In the Events tab, track all joined hackathons and internships in table, card, or calendar view. Deadlines within 7 days are highlighted in bright orange.",
+    tip: "Tip: Auto-fill from a link or import from Unstop and Devpost.",
     targetTab: 'overview'
   },
   {
-    title: "Step 2: Payments Monitor",
+    title: "Step 2: Fees & Splits",
     subtitle: "Split registration fees effortlessly",
-    description: "Manage team entry fees across 5 currencies (INR, USD, EUR, GBP, SGD) and track who has paid, pending, or waived their share.",
+    description: "In Fees, split team entry costs fairly across teammates in 5 currencies and mark each person paid, pending, or waived in one tap.",
     tip: "Tip: No more awkward follow-ups for registration money!",
     targetTab: 'payments'
   },
   {
-    title: "Step 3: AI Skill Match",
-    subtitle: "Matched perfectly to your tech stack",
-    description: "Drop your resume or tech stack into our AI Skill Matcher to discover hackathons and internships tailored specifically to your skills. Let's win!",
-    tip: "Tip: You're all set to build amazing things!",
+    title: "Step 3: Quiet More Tools & Skill Match",
+    subtitle: "Extra tools tucked neatly out of the way",
+    description: "Need Shared Resources, AI Skill Match, Dev Logbook, or ChangeLogs & Docs? Open the More menu anytime (or press Cmd/Ctrl+K to jump anywhere fast).",
+    tip: "Tip: Invite teammates anytime from the Team tab!",
     targetTab: 'matches'
   }
 ];

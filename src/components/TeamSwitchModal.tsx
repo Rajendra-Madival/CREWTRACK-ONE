@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { X } from 'lucide-react';
+import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { createTeamWorkspace, joinTeamByInviteCode } from '../services/workspaceService';
 import { CURRENCY_META, SPECIALTY_SUGGESTIONS, type CurrencyCode } from '../types/tracker';
 import { DropdownWithCustom } from './DropdownWithCustom';
@@ -23,6 +23,7 @@ export const TeamSwitchModal: React.FC<TeamSwitchModalProps> = ({
   const [currency, setCurrency] = useState<CurrencyCode>('INR');
   const [inviteCode, setInviteCode] = useState('');
   const [specialty, setSpecialty] = useState('Full-Stack');
+  const [showOptions, setShowOptions] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -118,47 +119,74 @@ export const TeamSwitchModal: React.FC<TeamSwitchModalProps> = ({
                 value={inviteCode}
                 onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
                 placeholder="CREW-XXXXXX"
-                className="w-full px-3 py-2 text-sm font-mono uppercase text-stone-900 bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-900"
+                className="w-full px-3 py-2 text-sm font-mono uppercase text-stone-900 bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-900 min-h-[42px]"
               />
             </div>
           ) : (
-            <>
-              <div>
-                <label className="block text-xs font-medium text-stone-600 mb-1">Team Name</label>
-                <input
-                  type="text"
-                  required
-                  value={teamName}
-                  onChange={(e) => setTeamName(e.target.value)}
-                  placeholder="e.g. HackSquad 2026"
-                  className="w-full px-3 py-2 text-sm text-stone-900 bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-900"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-stone-600 mb-1">Currency</label>
-                <select
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                  className="w-full px-3 py-2 text-sm text-stone-900 bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-900"
-                >
-                  {Object.entries(CURRENCY_META).map(([code, meta]) => (
-                    <option key={code} value={code}>
-                      {meta.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </>
+            <div>
+              <label className="block text-xs font-medium text-stone-600 mb-1">Team Name</label>
+              <input
+                type="text"
+                required
+                value={teamName}
+                onChange={(e) => setTeamName(e.target.value)}
+                placeholder="e.g. HackSquad 2026"
+                className="w-full px-3 py-2 text-sm text-stone-900 bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-900 min-h-[42px]"
+              />
+            </div>
           )}
 
-          <DropdownWithCustom
-            label="Your Specialty"
-            value={specialty}
-            options={SPECIALTY_SUGGESTIONS}
-            onChange={setSpecialty}
-            maxLength={80}
-            placeholder="Enter custom specialty..."
-          />
+          <div>
+            <button
+              type="button"
+              aria-expanded={showOptions}
+              onClick={() => setShowOptions((prev) => !prev)}
+              className="w-full flex items-center justify-between gap-2 px-3 py-2 text-xs font-medium text-stone-600 bg-stone-50 hover:bg-stone-100 border border-stone-200/80 rounded-xl transition-colors cursor-pointer min-h-[40px]"
+            >
+              <span>
+                {mode === 'create'
+                  ? `Optional: Role (${specialty}) & Currency (${currency})`
+                  : `Optional: Your Role (${specialty})`}
+              </span>
+              {showOptions ? (
+                <ChevronUp className="w-4 h-4 text-stone-500 shrink-0" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-stone-500 shrink-0" />
+              )}
+            </button>
+
+            {showOptions && (
+              <div className="mt-3 space-y-3 pt-1">
+                {mode === 'create' && (
+                  <div>
+                    <label className="block text-xs font-medium text-stone-600 mb-1">
+                      Currency
+                    </label>
+                    <select
+                      value={currency}
+                      onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+                      className="w-full px-3 py-2 text-sm text-stone-900 bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-900 min-h-[40px]"
+                    >
+                      {Object.entries(CURRENCY_META).map(([code, meta]) => (
+                        <option key={code} value={code}>
+                          {meta.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <DropdownWithCustom
+                  label="Your Specialty"
+                  value={specialty}
+                  options={SPECIALTY_SUGGESTIONS}
+                  onChange={setSpecialty}
+                  maxLength={80}
+                  placeholder="Enter custom specialty..."
+                />
+              </div>
+            )}
+          </div>
 
           {error && (
             <div className="p-2.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
@@ -171,7 +199,7 @@ export const TeamSwitchModal: React.FC<TeamSwitchModalProps> = ({
             disabled={submitting}
             className="w-full py-2.5 text-sm font-semibold text-white bg-[#F25C2A] hover:bg-[#e05222] rounded-xl disabled:opacity-60 transition-colors cursor-pointer min-h-[44px]"
           >
-            {submitting ? 'Working...' : mode === 'join' ? 'Join Workspace' : 'Create Workspace'}
+            {submitting ? 'Working...' : mode === 'join' ? 'Join Team' : 'Create & Enter'}
           </button>
         </form>
       </div>
