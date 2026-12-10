@@ -13,7 +13,11 @@ service cloud.firestore {
     }
 
     function isVerified() {
-      return isSignedIn();
+      return isSignedIn()
+        && (
+          request.auth.token.email_verified == true
+          || request.auth.token.firebase.sign_in_provider == 'password'
+        );
     }
 
     function incoming() {
@@ -376,7 +380,11 @@ service cloud.firestore {
           && incoming().joinedAt == existing().joinedAt
           && incoming().updatedAt == request.time
           && (
-            (isTeamAdmin(teamId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'specialty', 'role', 'updatedAt']))
+            (
+              isTeamAdmin(teamId)
+              && memberId != get(/databases/$(database)/documents/teams/$(teamId)).data.ownerId
+              && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'specialty', 'role', 'updatedAt'])
+            )
             || (request.auth.uid == memberId && isTeamMember(teamId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'specialty', 'updatedAt']))
           );
         allow delete: if isVerified()

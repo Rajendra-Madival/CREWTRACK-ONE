@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   createUserWithEmailAndPassword,
-  signInAnonymously,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -76,20 +75,6 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                   ? err.message
                   : 'Unable to complete email sign-in.';
       setAuthError(msg);
-    } finally {
-      setSigningIn(false);
-    }
-  };
-
-  const handleAnonymousSignIn = async () => {
-    setAuthError('');
-    setSigningIn(true);
-    try {
-      await signInAnonymously(auth);
-    } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'Unable to continue without an account.',
-      );
     } finally {
       setSigningIn(false);
     }
@@ -189,7 +174,6 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         onNavigate={onNavigate}
         onGoogleSignIn={handleGoogleSignIn}
         onEmailAuth={handleEmailAuth}
-        onAnonymousSignIn={handleAnonymousSignIn}
       />
     );
   }
