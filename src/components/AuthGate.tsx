@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
 import type { User } from 'firebase/auth';
-import { signInWithPopup, signOut } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword,
+  signInAnonymously,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
 import { ChevronDown, ChevronUp, Layers, LogOut } from 'lucide-react';
 import { auth, googleProvider } from '../lib/firebase';
 import { createTeamWorkspace, joinTeamByInviteCode } from '../services/workspaceService';
@@ -12,6 +18,7 @@ import { LandingPage } from './LandingPage';
 interface AuthGateProps {
   user: User | null;
   authLoading: boolean;
+  workspaceError?: string;
   intendedPath?: string;
   onNavigate?: (to: string) => void;
   onTeamReady: (teamId: string) => void;
@@ -20,6 +27,7 @@ interface AuthGateProps {
 export const AuthGate: React.FC<AuthGateProps> = ({
   user,
   authLoading,
+  workspaceError = '',
   intendedPath = '',
   onNavigate,
   onTeamReady,
@@ -36,6 +44,56 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
 
+  const handleEmailAuth = async (email: string, password: string, mode: 'login' | 'signup') => {
+    setAuthError('');
+    setSigningIn(true);
+    try {
+      if (mode === 'signup') {
+        await createUserWithEmailAndPassword(auth, email, password);
+        return;
+      }
+
+      await signInWithEmailAndPassword(auth, email, password);
+    } catch (err) {
+      const code =
+        typeof err === 'object' &&
+        err !== null &&
+        'code' in err &&
+        typeof (err as { code?: unknown }).code === 'string'
+          ? (err as { code: string }).code
+          : '';
+
+      const msg =
+        code === 'auth/email-already-in-use'
+          ? 'That email is already registered. Use Sign in instead.'
+          : code === 'auth/invalid-credential'
+            ? 'The email or password is incorrect.'
+            : code === 'auth/weak-password'
+              ? 'Use a password with at least 6 characters.'
+              : code === 'auth/user-disabled'
+                ? 'This account has been disabled.'
+                : err instanceof Error
+                  ? err.message
+                  : 'Unable to complete email sign-in.';
+      setAuthError(msg);
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleAnonymousSignIn = async () => {
+    setAuthError('');
+    setSigningIn(true);
+    try {
+      await signInAnonymously(auth);
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : 'Unable to continue without an account.',
+      );
+    } finally {
+      setSigningIn(false);
+    }
+  };
 
   const handleGoogleSignIn = async () => {
     setAuthError('');
@@ -43,7 +101,24 @@ export const AuthGate: React.FC<AuthGateProps> = ({
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to complete Google sign-in.';
+      const code =
+        typeof err === 'object' &&
+        err !== null &&
+        'code' in err &&
+        typeof (err as { code?: unknown }).code === 'string'
+          ? (err as { code: string }).code
+          : '';
+
+      const msg =
+        code === 'auth/configuration-not-found'
+          ? 'Google sign-in is not configured. In Firebase Console, enable Authentication, add Google as a sign-in provider, and add this site to Authorized domains.'
+          : code === 'auth/unauthorized-domain'
+            ? 'This local or deployed domain is not authorized. Add it in Firebase Authentication > Settings > Authorized domains.'
+            : code === 'auth/popup-blocked'
+              ? 'The sign-in popup was blocked. Allow popups for this site and try again.'
+              : err instanceof Error
+                ? err.message
+                : 'Unable to complete Google sign-in.';
       setAuthError(msg);
     } finally {
       setSigningIn(false);
@@ -77,7 +152,16 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         onTeamReady(teamId);
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Could not set up team workspace.';
+      const raw = err instanceof Error ? err.message : '';
+      let msg = raw || 'Could not set up team workspace.';
+      if (
+        raw.includes('Missing or insufficient permissions') ||
+        raw.includes('PERMISSION_DENIED') ||
+        raw.includes('permission-denied')
+      ) {
+        msg =
+          'The workspace is blocked by live Firebase rules. Sign in to Firebase CLI, then deploy the updated rules with: npm run deploy:rules';
+      }
       setFormError(msg);
     } finally {
       setSubmitting(false);
@@ -104,6 +188,8 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         intendedPath={intendedPath}
         onNavigate={onNavigate}
         onGoogleSignIn={handleGoogleSignIn}
+        onEmailAuth={handleEmailAuth}
+        onAnonymousSignIn={handleAnonymousSignIn}
       />
     );
   }
@@ -140,6 +226,12 @@ export const AuthGate: React.FC<AuthGateProps> = ({
           <p className="text-sm text-stone-600 mb-6">
             Just enter a team name to start, or paste an invite code from a teammate.
           </p>
+
+          {workspaceError && (
+            <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {workspaceError}
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-1 p-1 bg-stone-100 rounded-xl mb-6">
             <button

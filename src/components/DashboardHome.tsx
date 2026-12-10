@@ -131,7 +131,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
             {getGreeting()}, {firstName}
           </h1>
           <p className="text-sm text-stone-500 mt-0.5">
-            Your upcoming deadlines, unpaid fees, and quick squad notes at a glance.
+            Track deadlines, fees, and quick squad notes.
           </p>
         </div>
 
@@ -281,8 +281,8 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
           </div>
 
           {/* 2-Column Focus: Upcoming Deadlines + Team Quick Notes */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <section className="lg:col-span-7 bg-white border border-stone-200/80 rounded-2xl overflow-hidden flex flex-col">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <section className="lg:col-span-8 bg-white border border-stone-200/80 rounded-2xl overflow-hidden flex flex-col">
               <div className="px-5 py-4 border-b border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="text-sm font-semibold text-stone-900">Upcoming Deadlines</h2>
@@ -376,7 +376,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
               )}
             </section>
 
-            <div className="lg:col-span-5">
+            <div className="lg:col-span-4">
               <QuickNotesSection
                 notes={notes}
                 loading={notesLoading}

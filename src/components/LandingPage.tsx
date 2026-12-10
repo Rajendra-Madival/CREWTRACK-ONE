@@ -7,10 +7,13 @@ import {
   Check,
   Clock,
   Coins,
+  Mail,
   Pin,
   Sparkles,
   StickyNote,
   TrendingUp,
+  UserRound,
+  X,
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { ChangeLogModal } from './ChangeLogModal';
@@ -19,6 +22,8 @@ interface LandingPageProps {
   signingIn: boolean;
   authError: string;
   onGoogleSignIn: () => void;
+  onEmailAuth?: (email: string, password: string, mode: 'login' | 'signup') => Promise<void>;
+  onAnonymousSignIn?: () => Promise<void>;
   isAuthenticated?: boolean;
   intendedPath?: string;
   onOpenWorkspace?: () => void;
@@ -27,7 +32,6 @@ interface LandingPageProps {
 
 type PreviewViewTab = 'table' | 'calendar' | 'velocity';
 type PreviewCurrency = 'INR' | 'USD' | 'EUR';
-type PreviewStack = 'fullstack' | 'ai' | 'systems';
 
 const FEE_SPLIT_PREVIEW: Record<
   PreviewCurrency,
@@ -38,34 +42,12 @@ const FEE_SPLIT_PREVIEW: Record<
   EUR: { total: '€40', share: '€10 / member', settled: '3 of 4 paid' },
 };
 
-const SKILL_MATCH_PREVIEW: Record<
-  PreviewStack,
-  { title: string; source: string; fit: string; note: string }
-> = {
-  fullstack: {
-    title: 'BuildWithAI Product Sprint',
-    source: 'Devpost · 4d left',
-    fit: '95% match',
-    note: 'Matches React, TypeScript & real-time UI',
-  },
-  ai: {
-    title: 'Multimodal Agents Hackathon',
-    source: 'Devpost · 2d left',
-    fit: '97% match',
-    note: 'Matches Python, Gemini API & agents',
-  },
-  systems: {
-    title: 'Cloud Native Infra Challenge',
-    source: 'Unstop · 6d left',
-    fit: '93% match',
-    note: 'Matches Go, containers & SQL',
-  },
-};
-
 export const LandingPage: React.FC<LandingPageProps> = ({
   signingIn,
   authError,
   onGoogleSignIn,
+  onEmailAuth,
+  onAnonymousSignIn,
   isAuthenticated = false,
   intendedPath = '',
   onOpenWorkspace,
@@ -73,8 +55,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 }) => {
   const [previewTab, setPreviewTab] = useState<PreviewViewTab>('table');
   const [previewCurrency, setPreviewCurrency] = useState<PreviewCurrency>('INR');
-  const [previewStack, setPreviewStack] = useState<PreviewStack>('fullstack');
-  const [isDocsOpen, setIsDocsOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [changeLogOpen, setChangeLogOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [emailAuthMode, setEmailAuthMode] = useState<'login' | 'signup'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [logoFlown, setLogoFlown] = useState(() => {
     if (typeof window === 'undefined') return true;
     return sessionStorage.getItem('crewtrack_logo_flown') === 'true';
@@ -114,12 +100,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     if (isAuthenticated && onOpenWorkspace) {
       onOpenWorkspace();
     } else {
-      onGoogleSignIn();
+      setAuthModalOpen(true);
     }
   };
 
   const feePreview = FEE_SPLIT_PREVIEW[previewCurrency];
-  const stackPreview = SKILL_MATCH_PREVIEW[previewStack];
 
   return (
     <div className="min-h-screen bg-[#F5F5F4] text-stone-900 flex flex-col">
@@ -152,26 +137,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             >
               Workflow
             </a>
-            <a
-              href="/#ai-match"
-              onClick={(e) => handleLinkClick(e, '/', 'ai-match')}
-              className="hover:text-stone-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-            >
-              Skill Match
-            </a>
-            <a
-              href="/team-ledger"
-              onClick={(e) => handleLinkClick(e, '/team-ledger', 'workspace')}
-              className="hover:text-stone-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-            >
-              Team Ledger
-            </a>
             <button
               type="button"
-              onClick={() => setIsDocsOpen(true)}
+              onClick={() => setGuideOpen(true)}
               className="hover:text-stone-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 bg-transparent border-none cursor-pointer p-0 text-sm font-medium text-stone-600"
             >
-              ChangeLog &amp; Docs
+              Workspace Guide
+            </button>
+            <button
+              type="button"
+              onClick={() => setChangeLogOpen(true)}
+              className="hover:text-stone-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 bg-transparent border-none cursor-pointer p-0 text-sm font-medium text-stone-600"
+            >
+              ChangeLog
             </button>
           </nav>
 
@@ -432,7 +410,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div className="flex flex-wrap items-center justify-center gap-4">
                   <button
                     type="button"
-                    onClick={handlePrimaryAction}
+                    onClick={isAuthenticated ? handlePrimaryAction : onGoogleSignIn}
                     disabled={signingIn}
                     className="inline-flex items-center justify-center gap-2.5 px-6 py-3 text-sm font-semibold text-white bg-[#F25C2A] hover:bg-[#e05222] rounded-xl shadow-sm disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[46px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900"
                   >
@@ -461,9 +439,33 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <ArrowDown className="w-3.5 h-3.5" />
                   </a>
                 </div>
+                {!isAuthenticated && (
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setAuthModalOpen(true)}
+                      disabled={signingIn}
+                      className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-stone-700 bg-white border border-stone-200 rounded-xl hover:bg-stone-50 disabled:opacity-60 transition-colors"
+                    >
+                      <Mail className="w-4 h-4" />
+                      Email &amp; Password
+                    </button>
+                    {onAnonymousSignIn && (
+                      <button
+                        type="button"
+                        onClick={onAnonymousSignIn}
+                        disabled={signingIn}
+                        className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-stone-700 bg-white border border-stone-200 rounded-xl hover:bg-stone-50 disabled:opacity-60 transition-colors"
+                      >
+                        <UserRound className="w-4 h-4" />
+                        Continue anonymously
+                      </button>
+                    )}
+                  </div>
+                )}
 
                 <p className="text-xs text-stone-500">
-                  Real-time Firestore sync · Invite teammates with one code
+                  Real-time team updates · Invite teammates with one code
                 </p>
               </div>
 
@@ -619,13 +621,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
             </article>
 
-            {/* Bento 2 (5 cols): Fee Ledger */}
+            {/* Bento 2 (5 cols): Fee Splits */}
             <article className="lg:col-span-5 bg-white border border-stone-200/80 rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6">
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-medium text-emerald-700">
                     <Coins className="w-4 h-4" />
-                    <span>Fee Ledger</span>
+                    <span>Fee Splits</span>
                   </div>
 
                   <div
@@ -684,79 +686,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
             </article>
 
-            {/* Bento 3 (5 cols): AI Skill Match */}
-            <article
-              id="ai-match"
-              className="lg:col-span-5 bg-white border border-stone-200/80 rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6"
-            >
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-medium text-[#F25C2A]">
-                    <Sparkles className="w-4 h-4" />
-                    <span>AI Skill Match</span>
-                  </div>
-
-                  <div
-                    role="tablist"
-                    aria-label="Preview skill stacks"
-                    className="inline-flex items-center gap-1 p-1 bg-stone-100 rounded-xl"
-                  >
-                    {(
-                      [
-                        { id: 'fullstack', label: 'Web' },
-                        { id: 'ai', label: 'AI/ML' },
-                        { id: 'systems', label: 'Cloud' },
-                      ] as Array<{ id: PreviewStack; label: string }>
-                    ).map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={previewStack === s.id}
-                        onClick={() => setPreviewStack(s.id)}
-                        className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                          previewStack === s.id
-                            ? 'bg-white text-stone-900 shadow-xs'
-                            : 'text-stone-600 hover:text-stone-900'
-                        }`}
-                      >
-                        {s.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <h3 className="text-lg font-semibold text-stone-900">
-                    Discover hackathons &amp; internships matched to your stack
-                  </h3>
-                  <p className="text-sm text-stone-600 leading-relaxed">
-                    Scan live Unstop, Devpost, and web search listings against your skills and
-                    import top picks in one click.
-                  </p>
-                </div>
-
-                <div className="rounded-xl bg-stone-50/90 px-4 py-3.5 space-y-1">
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-stone-900 truncate">
-                      {stackPreview.title}
-                    </span>
-                    <span className="font-mono tabular-nums font-semibold text-[#F25C2A] shrink-0">
-                      {stackPreview.fit}
-                    </span>
-                  </div>
-                  <p className="text-xs text-stone-500">
-                    {stackPreview.source} · {stackPreview.note}
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-stone-100 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500 font-mono tabular-nums">
-                <span>Skill-based scoring</span>
-                <span aria-hidden="true">·</span>
-                <span>1-click workspace import</span>
-              </div>
-            </article>
 
             {/* Bento 4 (7 cols): Quick Notes, Resources & Activity */}
             <article
@@ -828,7 +757,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <p className="text-xs font-mono tabular-nums text-[#F25C2A] font-semibold">01</p>
               <h3 className="text-sm font-semibold text-stone-900">Create or join a team</h3>
               <p className="text-sm text-stone-600 leading-relaxed">
-                Sign in with Google, pick your default currency, and share one CREW- invite code
+                Sign in, pick your default currency, and share one CREW- invite code
                 with your squad.
               </p>
             </div>
@@ -837,8 +766,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <p className="text-xs font-mono tabular-nums text-[#F25C2A] font-semibold">02</p>
               <h3 className="text-sm font-semibold text-stone-900">Import or match events</h3>
               <p className="text-sm text-stone-600 leading-relaxed">
-                Paste a link or screenshot to auto-fill details, pull from Unstop/Devpost, or run AI
-                Skill Match.
+                Paste a link or screenshot to auto-fill details, or pull events from Unstop and Devpost.
               </p>
             </div>
 
@@ -868,7 +796,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 Ready to run your team&apos;s season in CrewTrack One?
               </h2>
               <p className="text-sm text-stone-300 leading-relaxed">
-                Launch your shared workspace in seconds with Google sign-in and invite your squad.
+                Launch your shared workspace in seconds and invite your squad.
               </p>
             </div>
           </div>
@@ -888,7 +816,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </button>
         </section>
 
-        {/* Section 4: Minimal Documentation & ChangeLog Modal Trigger */}
+        {/* Section 4: Guide & ChangeLog Modal Triggers */}
         <section id="docs" className="bg-white border border-stone-200/80 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1.5 max-w-xl">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#c94418]">
@@ -896,25 +824,178 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Documentation &amp; Release History
             </span>
             <h2 className="text-xl font-bold tracking-tight text-stone-900">
-              Interactive Page-Flip Docs &amp; ChangeLog (From Day 1 Plan)
+              Workspace Guide &amp; ChangeLog
             </h2>
             <p className="text-sm text-stone-600 leading-relaxed">
-              Keep the landing page clean. Open our interactive Kokonut UI page-flip reader and complete chronological release log in a dedicated view.
+              Open the workspace guide and chronological change history in a dedicated view.
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setIsDocsOpen(true)}
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-stone-900 hover:bg-stone-800 rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
-          >
-            Open Docs &amp; ChangeLog
-            <ArrowRight className="w-4 h-4" />
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-stone-900 bg-white border border-stone-200 hover:bg-stone-50 rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
+            >
+              Open Guide
+              <ArrowRight className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setChangeLogOpen(true)}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-stone-900 hover:bg-stone-800 rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
+            >
+              Open ChangeLog
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
         </section>
 
-        {/* ChangeLog & Page-Flip Modal */}
-        <ChangeLogModal isOpen={isDocsOpen} onClose={() => setIsDocsOpen(false)} />
+        <ChangeLogModal
+          isOpen={guideOpen}
+          onClose={() => setGuideOpen(false)}
+          initialSection="guide"
+        />
+        <ChangeLogModal
+          isOpen={changeLogOpen}
+          onClose={() => setChangeLogOpen(false)}
+          initialSection="history"
+        />
+
+        {authModalOpen && !isAuthenticated && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/35 px-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="auth-modal-title"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setAuthModalOpen(false);
+            }}
+          >
+            <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl">
+              <div className="flex items-center justify-between gap-4">
+                <h2 id="auth-modal-title" className="text-lg font-semibold text-stone-900">
+                  {emailAuthMode === 'login' ? 'Sign in to CrewTrack One' : 'Create an account'}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setAuthModalOpen(false)}
+                  className="p-2 text-stone-500 hover:text-stone-900 rounded-lg"
+                  aria-label="Close sign-in"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1">
+                <button
+                  type="button"
+                  onClick={() => setEmailAuthMode('login')}
+                  className={`rounded-lg px-3 py-2 text-sm font-medium ${emailAuthMode === 'login' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600'}`}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEmailAuthMode('signup')}
+                  className={`rounded-lg px-3 py-2 text-sm font-medium ${emailAuthMode === 'signup' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600'}`}
+                >
+                  Sign up
+                </button>
+              </div>
+
+              <form
+                className="mt-5 space-y-4"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  if (onEmailAuth) await onEmailAuth(email, password, emailAuthMode);
+                }}
+              >
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-stone-600" htmlFor="auth-email">
+                    Email
+                  </label>
+                  <input
+                    id="auth-email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    className="min-h-[42px] w-full rounded-xl border border-stone-200 px-3.5 text-sm outline-none focus:ring-2 focus:ring-stone-900"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-stone-600" htmlFor="auth-password">
+                    Password
+                  </label>
+                  <input
+                    id="auth-password"
+                    type="password"
+                    required
+                    minLength={6}
+                    autoComplete={emailAuthMode === 'login' ? 'current-password' : 'new-password'}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    className="min-h-[42px] w-full rounded-xl border border-stone-200 px-3.5 text-sm outline-none focus:ring-2 focus:ring-stone-900"
+                  />
+                </div>
+
+                {authError && (
+                  <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                    {authError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={signingIn || !onEmailAuth}
+                  className="min-h-[44px] w-full rounded-xl bg-[#F25C2A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#e05222] disabled:opacity-60"
+                >
+                  {signingIn
+                    ? 'Please wait...'
+                    : emailAuthMode === 'login'
+                      ? 'Sign in'
+                      : 'Create account'}
+                </button>
+              </form>
+
+              {onAnonymousSignIn && (
+                <>
+                  <div className="my-4 flex items-center gap-3 text-xs text-stone-400">
+                    <span className="h-px flex-1 bg-stone-200" />
+                    or
+                    <span className="h-px flex-1 bg-stone-200" />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onGoogleSignIn}
+                    disabled={signingIn}
+                    className="mb-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-stone-200 px-4 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-60"
+                  >
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="currentColor"
+                        d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"
+                      />
+                    </svg>
+                    Continue with Google
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onAnonymousSignIn}
+                    disabled={signingIn}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-stone-200 px-4 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-60"
+                  >
+                    <UserRound className="w-4 h-4" />
+                    Continue anonymously
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
       </main>
 
       {/* Quiet Footer */}
@@ -943,20 +1024,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             >
               Workflow
             </a>
-            <a
-              href="/#ai-match"
-              onClick={(e) => handleLinkClick(e, '/', 'ai-match')}
-              className="hover:text-stone-900 transition-colors"
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              className="hover:text-stone-900 transition-colors cursor-pointer"
             >
-              Skill Match
-            </a>
-            <a
-              href="/#docs"
-              onClick={(e) => handleLinkClick(e, '/', 'docs')}
-              className="hover:text-stone-900 transition-colors"
+              Workspace Guide
+            </button>
+            <button
+              type="button"
+              onClick={() => setChangeLogOpen(true)}
+              className="hover:text-stone-900 transition-colors cursor-pointer"
             >
-              Docs &amp; ChangeLog
-            </a>
+              ChangeLog
+            </button>
             <button
               type="button"
               onClick={handlePrimaryAction}

@@ -37,11 +37,11 @@ const GUIDE_STEPS: Array<{
     targetTab: 'payments'
   },
   {
-    title: "Step 3: Quiet More Tools & Skill Match",
+    title: "Step 3: Quiet More Tools",
     subtitle: "Extra tools tucked neatly out of the way",
-    description: "Need Shared Resources, AI Skill Match, Dev Logbook, or ChangeLogs & Docs? Open the More menu anytime (or press Cmd/Ctrl+K to jump anywhere fast).",
+    description: "Need Shared Resources, Dev Logbook, or ChangeLogs & Docs? Open the More menu anytime (or press Cmd/Ctrl+K to jump anywhere fast).",
     tip: "Tip: Invite teammates anytime from the Team tab!",
-    targetTab: 'matches'
+    targetTab: 'resources'
   }
 ];
 

@@ -1,15 +1,24 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, Cpu, History, Shield, Sparkles, X } from 'lucide-react';
+import { BookOpen, History, X } from 'lucide-react';
 import { PageFlip } from './PageFlip';
 import { VersionHistory } from './VersionHistory';
 
 interface ChangeLogModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialSection?: 'all' | 'history' | 'guide';
 }
 
-export const ChangeLogModal: React.FC<ChangeLogModalProps> = ({ isOpen, onClose }) => {
-  const [section, setSection] = useState<'all' | 'history' | 'docs'>('all');
+export const ChangeLogModal: React.FC<ChangeLogModalProps> = ({
+  isOpen,
+  onClose,
+  initialSection = 'all',
+}) => {
+  const [section, setSection] = useState<'all' | 'history' | 'guide'>(initialSection);
+
+  useEffect(() => {
+    if (isOpen) setSection(initialSection);
+  }, [isOpen, initialSection]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -43,7 +52,7 @@ export const ChangeLogModal: React.FC<ChangeLogModalProps> = ({ isOpen, onClose 
             </div>
             <div className="min-w-0">
               <h2 className="text-base sm:text-lg font-bold text-stone-900 truncate">
-                ChangeLogs &amp; Docs
+                ChangeLog &amp; Workspace Guide
               </h2>
               <p className="text-xs text-stone-500 truncate">
                 Workspace documentation and complete chronological Version History.
@@ -61,7 +70,7 @@ export const ChangeLogModal: React.FC<ChangeLogModalProps> = ({ isOpen, onClose 
                 [
                   { id: 'all', label: 'All' },
                   { id: 'history', label: 'Version History' },
-                  { id: 'docs', label: 'Docs' },
+                  { id: 'guide', label: 'Workspace Guide' },
                 ] as const
               ).map((tab) => (
                 <button
@@ -94,39 +103,30 @@ export const ChangeLogModal: React.FC<ChangeLogModalProps> = ({ isOpen, onClose 
 
         {/* Modal Scrollable Body */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-8 space-y-8">
-          {(section === 'all' || section === 'docs') && (
+          {(section === 'all' || section === 'guide') && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="bg-white border border-stone-200/80 rounded-2xl p-5 space-y-1.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#c94418]">
-                    <Cpu className="w-4 h-4" />
-                    <span>Frontend Stack</span>
-                  </div>
-                  <p className="text-sm font-bold text-stone-900">React 19, Vite, Tailwind v4</p>
+                  <span className="text-xs font-mono font-semibold text-[#c94418]">01</span>
+                  <p className="text-sm font-bold text-stone-900">Set up a team</p>
                   <p className="text-xs text-stone-500">
-                    TypeScript SPA with keyboard-first navigation and motion transitions.
+                    Create or join a workspace, choose a default currency, and invite teammates.
                   </p>
                 </div>
 
                 <div className="bg-white border border-stone-200/80 rounded-2xl p-5 space-y-1.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700">
-                    <Shield className="w-4 h-4" />
-                    <span>Live Sync &amp; Security</span>
-                  </div>
-                  <p className="text-sm font-bold text-stone-900">Firebase Auth &amp; Firestore</p>
+                  <span className="text-xs font-mono font-semibold text-emerald-700">02</span>
+                  <p className="text-sm font-bold text-stone-900">Track every opportunity</p>
                   <p className="text-xs text-stone-500">
-                    Team-scoped rules, invite codes, and real-time multi-device updates.
+                    Add events manually or import them, then manage deadlines and participant roles.
                   </p>
                 </div>
 
                 <div className="bg-white border border-stone-200/80 rounded-2xl p-5 space-y-1.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-stone-800">
-                    <Sparkles className="w-4 h-4 text-[#F25C2A]" />
-                    <span>Built for Squads</span>
-                  </div>
-                  <p className="text-sm font-bold text-stone-900">Import, Split &amp; Track</p>
+                  <span className="text-xs font-mono font-semibold text-stone-700">03</span>
+                  <p className="text-sm font-bold text-stone-900">Split and settle fees</p>
                   <p className="text-xs text-stone-500">
-                    Live Unstop/Devpost import, AI skill match, multi-currency splits, and Dev Logbook.
+                    Assign shares, track payment status, and keep the squad&apos;s balances clear.
                   </p>
                 </div>
               </div>

@@ -13,8 +13,8 @@ export const TAB_TO_PATH: Record<SidebarTab, string> = {
   urgent: '/urgent',
   resources: '/resources',
   logbook: '/logbook',
-  matches: '/skill-match',
   team: '/team',
+  guide: '/guide',
   changelog: '/changelog',
 };
 
@@ -27,9 +27,9 @@ export const TAB_TITLES: Record<SidebarTab, string> = {
   urgent: 'Urgent Deadlines',
   resources: 'Resources',
   logbook: 'Dev Logbook',
-  matches: 'AI Skill Match',
   team: 'Team',
-  changelog: 'ChangeLogs & Docs',
+  guide: 'Workspace Guide',
+  changelog: 'ChangeLog',
 };
 
 const PATH_TO_TAB: Record<string, SidebarTab> = {
@@ -41,16 +41,14 @@ const PATH_TO_TAB: Record<string, SidebarTab> = {
   '/urgent': 'urgent',
   '/resources': 'resources',
   '/logbook': 'logbook',
-  '/skill-match': 'matches',
-  '/matches': 'matches',
   '/team': 'team',
+  '/guide': 'guide',
   '/changelog': 'changelog',
 };
 
 const LANDING_SECTION_PATHS: Record<string, string> = {
   '/features': 'features',
   '/workflow': 'workflow',
-  '/team-ledger': 'workspace',
   '/welcome': '',
   '/landing': '',
 };

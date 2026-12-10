@@ -11,7 +11,6 @@ import {
   LayoutGrid,
   Plus,
   Search,
-  Sparkles,
   Users,
   X,
 } from 'lucide-react';
@@ -142,17 +141,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         onTrigger: () => {
           onClose();
           onSelectTab('resources');
-        },
-      },
-      {
-        id: 'nav-matches',
-        group: 'Go To',
-        label: 'AI Skill Match',
-        subtitle: 'Discover events matching your stack (More)',
-        icon: <Sparkles className="w-4 h-4 text-[#F25C2A]" />,
-        onTrigger: () => {
-          onClose();
-          onSelectTab('matches');
         },
       },
       {

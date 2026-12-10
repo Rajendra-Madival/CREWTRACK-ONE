@@ -1,10 +1,16 @@
 import React, { useState } from 'react';
-import { BookOpen, Cpu, Shield, Sparkles } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { PageFlip } from './PageFlip';
 import { VersionHistory } from './VersionHistory';
 
-export const ChangeLogView: React.FC = () => {
-  const [section, setSection] = useState<'all' | 'history' | 'docs'>('all');
+interface ChangeLogViewProps {
+  initialSection?: 'all' | 'history' | 'guide';
+}
+
+export const ChangeLogView: React.FC<ChangeLogViewProps> = ({
+  initialSection = 'all',
+}) => {
+  const [section, setSection] = useState<'all' | 'history' | 'guide'>(initialSection);
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto pb-12">
@@ -12,7 +18,7 @@ export const ChangeLogView: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-stone-900">
-            ChangeLogs &amp; Docs
+            ChangeLog &amp; Workspace Guide
           </h1>
           <p className="text-sm text-stone-500 mt-0.5">
             Workspace documentation guide and complete release Version History.
@@ -28,7 +34,7 @@ export const ChangeLogView: React.FC = () => {
             [
               { id: 'all', label: 'All' },
               { id: 'history', label: 'Version History' },
-              { id: 'docs', label: 'Docs' },
+              { id: 'guide', label: 'Workspace Guide' },
             ] as const
           ).map((tab) => (
             <button
@@ -49,40 +55,31 @@ export const ChangeLogView: React.FC = () => {
         </div>
       </div>
 
-      {/* Documentation & Architecture Section */}
-      {(section === 'all' || section === 'docs') && (
+      {/* Workspace Guide */}
+      {(section === 'all' || section === 'guide') && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-white border border-stone-200/80 rounded-2xl p-5 space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#c94418]">
-                <Cpu className="w-4 h-4" />
-                <span>Frontend Stack</span>
-              </div>
-              <p className="text-sm font-bold text-stone-900">React 19, Vite, Tailwind v4</p>
+              <span className="text-xs font-mono font-semibold text-[#c94418]">01</span>
+              <p className="text-sm font-bold text-stone-900">Set up a team</p>
               <p className="text-xs text-stone-500">
-                Fast TypeScript workspace with keyboard navigation and smooth transitions.
+                Create or join a workspace, choose a default currency, and invite teammates.
               </p>
             </div>
 
             <div className="bg-white border border-stone-200/80 rounded-2xl p-5 space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700">
-                <Shield className="w-4 h-4" />
-                <span>Live Sync &amp; Security</span>
-              </div>
-              <p className="text-sm font-bold text-stone-900">Firebase Auth &amp; Firestore</p>
+              <span className="text-xs font-mono font-semibold text-emerald-700">02</span>
+              <p className="text-sm font-bold text-stone-900">Track every opportunity</p>
               <p className="text-xs text-stone-500">
-                Role-based workspace security rules and real-time squad syncing.
+                Add events manually or import them, then manage deadlines and participant roles.
               </p>
             </div>
 
             <div className="bg-white border border-stone-200/80 rounded-2xl p-5 space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-stone-800">
-                <Sparkles className="w-4 h-4 text-[#F25C2A]" />
-                <span>Core Workflows</span>
-              </div>
-              <p className="text-sm font-bold text-stone-900">Import, Split &amp; Log</p>
+              <span className="text-xs font-mono font-semibold text-stone-700">03</span>
+              <p className="text-sm font-bold text-stone-900">Split and settle fees</p>
               <p className="text-xs text-stone-500">
-                Unstop/Devpost import, AI skill matching, fee splits, and Dev Logbook.
+                Assign shares, track payment status, and keep the squad&apos;s balances clear.
               </p>
             </div>
           </div>

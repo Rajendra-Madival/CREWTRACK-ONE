@@ -9,7 +9,6 @@ import {
   LayoutGrid,
   LogOut,
   PlusCircle,
-  Sparkles,
   Users,
   X,
 } from 'lucide-react';
@@ -117,11 +116,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: <FolderGit2 className="w-4 h-4 shrink-0" />,
     },
     {
-      id: 'matches',
-      label: 'AI Skill Match',
-      icon: <Sparkles className="w-4 h-4 shrink-0" />,
-    },
-    {
       id: 'logbook',
       label: 'Dev Logbook',
       count: counts.logbook,
@@ -129,8 +123,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     {
       id: 'changelog',
-      label: 'ChangeLogs & Docs',
+      label: 'ChangeLog',
       icon: <History className="w-4 h-4 shrink-0" />,
+    },
+    {
+      id: 'guide',
+      label: 'Workspace Guide',
+      icon: <BookOpenText className="w-4 h-4 shrink-0" />,
     },
   ];
 

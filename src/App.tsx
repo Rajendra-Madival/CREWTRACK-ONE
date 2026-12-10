@@ -41,7 +41,6 @@ import { PaymentsMonitorView } from './components/PaymentsMonitorView';
 import { PlatformImportModal, type PlatformListing } from './components/PlatformImportModal';
 import { ResourcesView } from './components/ResourcesView';
 import { Sidebar } from './components/Sidebar';
-import { SkillMatchView, type SkillMatchedOpportunity } from './components/SkillMatchView';
 import { TeamRosterView } from './components/TeamRosterView';
 import { TeamSwitchModal } from './components/TeamSwitchModal';
 import { auth, db, handleFirestoreError, OperationType } from './lib/firebase';
@@ -120,6 +119,7 @@ function WorkspaceApp() {
   const [resourcesLoading, setResourcesLoading] = useState(false);
   const [notesLoading, setNotesLoading] = useState(false);
   const [logbookLoading, setLogbookLoading] = useState(false);
+  const [workspaceError, setWorkspaceError] = useState('');
 
   const { route, navigate } = useAppRouter();
   const activeTab = route.tab;
@@ -262,37 +262,67 @@ function WorkspaceApp() {
   const pushedIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
-      setUser(firebaseUser);
-      if (!firebaseUser) {
-        setUserProfile(null);
-        setTeams([]);
-        setActiveTeamId('');
-        setActiveTeamDoc(null);
-        setMembers([]);
-        setOpportunities([]);
-        setResources([]);
-        setNotes([]);
-        setLogbookEntries([]);
-        setAuthLoading(false);
-        return;
-      }
+    const authTimeout = window.setTimeout(() => {
+      setAuthLoading(false);
+    }, 8000);
 
-      try {
-        const profile = await ensureUserProfile(firebaseUser);
-        setUserProfile(profile);
-        const list = await fetchUserTeams(profile.teamIds || []);
-        setTeams(list);
-        const resolvedTeamId =
-          profile.activeTeamId && list.some((t) => t.id === profile.activeTeamId)
-            ? profile.activeTeamId
-            : list[0]?.id || '';
-        setActiveTeamId(resolvedTeamId);
-      } finally {
+    const unsub = onAuthStateChanged(
+      auth,
+      async (firebaseUser) => {
+        setUser(firebaseUser);
+        if (!firebaseUser) {
+          setUserProfile(null);
+          setTeams([]);
+          setActiveTeamId('');
+          setActiveTeamDoc(null);
+          setMembers([]);
+          setOpportunities([]);
+          setResources([]);
+          setNotes([]);
+          setLogbookEntries([]);
+          setAuthLoading(false);
+          window.clearTimeout(authTimeout);
+          return;
+        }
+
+        try {
+          const profile = await ensureUserProfile(firebaseUser);
+          setUserProfile(profile);
+          const list = await fetchUserTeams(profile.teamIds || []);
+          setTeams(list);
+          const resolvedTeamId =
+            profile.activeTeamId && list.some((t) => t.id === profile.activeTeamId)
+              ? profile.activeTeamId
+              : list[0]?.id || '';
+          setActiveTeamId(resolvedTeamId);
+        } catch (error) {
+          console.error('Could not initialize the Firebase workspace:', error);
+          setUserProfile(null);
+          setTeams([]);
+          setActiveTeamId('');
+          setWorkspaceError(
+            error instanceof Error
+              ? error.message
+              : 'Unable to initialize your workspace. Please try again.',
+          );
+        } finally {
+          setAuthLoading(false);
+          window.clearTimeout(authTimeout);
+        }
+      },
+      (error) => {
+        console.error('Firebase auth state could not be initialized:', error);
+        setUser(null);
+        setUserProfile(null);
         setAuthLoading(false);
-      }
-    });
-    return () => unsub();
+        window.clearTimeout(authTimeout);
+      },
+    );
+
+    return () => {
+      window.clearTimeout(authTimeout);
+      unsub();
+    };
   }, []);
 
   useEffect(() => {
@@ -303,9 +333,11 @@ function WorkspaceApp() {
       setResources([]);
       setNotes([]);
       setLogbookEntries([]);
+      setDataLoading(false);
       return;
     }
 
+    setWorkspaceError('');
     setReadAlertIds(loadReadAlertIds(activeTeamId));
     setDataLoading(true);
     setResourcesLoading(true);
@@ -329,9 +361,19 @@ function WorkspaceApp() {
               ? prev.map((t) => (t.id === teamData.id ? teamData : t))
               : [...prev, teamData],
           );
+        } else {
+          setActiveTeamDoc(null);
+          setActiveTeamId('');
+          setDataLoading(false);
         }
       },
-      (error) => handleFirestoreError(error, OperationType.GET, teamPath),
+      (error) => {
+        console.error('Could not load the team workspace:', error);
+        setWorkspaceError('Could not load the team workspace. Check your connection and Firebase permissions.');
+        setActiveTeamDoc(null);
+        setActiveTeamId('');
+        setDataLoading(false);
+      },
     );
 
     const unsubMembers = onSnapshot(
@@ -350,7 +392,11 @@ function WorkspaceApp() {
         setOpportunities(list);
         setDataLoading(false);
       },
-      (error) => handleFirestoreError(error, OperationType.LIST, oppsPath),
+      (error) => {
+        console.error('Could not load opportunities:', error);
+        setWorkspaceError('Could not load workspace data. Check your connection and Firebase permissions.');
+        setDataLoading(false);
+      },
     );
 
     const unsubResources = onSnapshot(
@@ -360,7 +406,10 @@ function WorkspaceApp() {
         setResources(list);
         setResourcesLoading(false);
       },
-      (error) => handleFirestoreError(error, OperationType.LIST, resourcesPath),
+      (error) => {
+        console.error('Could not load resources:', error);
+        setResourcesLoading(false);
+      },
     );
 
     const unsubNotes = onSnapshot(
@@ -374,7 +423,10 @@ function WorkspaceApp() {
         setNotes(list);
         setNotesLoading(false);
       },
-      (error) => handleFirestoreError(error, OperationType.LIST, notesPath),
+      (error) => {
+        console.error('Could not load notes:', error);
+        setNotesLoading(false);
+      },
     );
 
     const unsubLogbook = onSnapshot(
@@ -387,7 +439,10 @@ function WorkspaceApp() {
         setLogbookEntries(list);
         setLogbookLoading(false);
       },
-      (error) => handleFirestoreError(error, OperationType.LIST, logbookPath),
+      (error) => {
+        console.error('Could not load logbook entries:', error);
+        setLogbookLoading(false);
+      },
     );
 
     return () => {
@@ -688,7 +743,8 @@ function WorkspaceApp() {
     return (
       <AuthGate
         user={user}
-        authLoading={authLoading || Boolean(user && !userProfile)}
+        authLoading={authLoading}
+        workspaceError={workspaceError}
         intendedPath={intendedPath}
         onNavigate={navigate}
         onTeamReady={handleTeamReady}
@@ -846,57 +902,6 @@ function WorkspaceApp() {
     });
   };
 
-  const handleQuickSkillMatchImport = async (match: SkillMatchedOpportunity) => {
-    const selfMember = members.find((m) => m.uid === user.uid);
-    const initialParticipants: OpportunityParticipant[] = selfMember
-      ? rebalanceParticipantShares(
-          [
-            {
-              uid: selfMember.uid,
-              name: selfMember.displayName,
-              role:
-                selfMember.specialty ||
-                (match.type === 'internship' ? 'Applicant' : 'Team Lead'),
-              feeShare: 0,
-              paymentStatus: match.isFree ? 'waived' : 'pending',
-            },
-          ],
-          match.isFree,
-          match.feeAmount,
-          match.feePerMember,
-          true,
-        )
-      : [];
-
-    const payload: OpportunityInput = {
-      title: match.title,
-      type: match.type,
-      organizer: match.organizer,
-      status: 'researching',
-      lastDate: match.lastDate,
-      eventStartDate: match.eventStartDate,
-      eventEndDate: match.eventEndDate,
-      isFree: match.isFree,
-      feeAmount: match.feeAmount,
-      currency: match.currency,
-      feePerMember: match.feePerMember,
-      rewardSummary: match.rewardSummary,
-      mode: match.mode,
-      location: match.location,
-      officialUrl: match.officialUrl,
-      submissionUrl: '',
-      teamSizeMin: match.teamSizeMin,
-      teamSizeMax: match.teamSizeMax,
-      tracks: match.tracks,
-      notes: [match.matchReason, match.notes].filter(Boolean).join('\n\n'),
-      participants: initialParticipants,
-    };
-
-    await saveOpportunity(activeTeam.id, user.uid, payload, undefined, {
-      detail: `AI skill match (${match.matchScore}%) from ${match.sourcePlatform}`,
-    });
-  };
-
   const handleSaveResource = async (
     input: TeamResourceInput,
     existing?: TeamResource,
@@ -963,8 +968,8 @@ function WorkspaceApp() {
 
   const isMoreTab =
     activeTab === 'resources' ||
-    activeTab === 'matches' ||
     activeTab === 'logbook' ||
+    activeTab === 'guide' ||
     activeTab === 'changelog';
 
   return (
@@ -1111,22 +1116,6 @@ function WorkspaceApp() {
                       )}
                     </button>
 
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setMoreMenuOpen(false);
-                        setActiveTab('matches');
-                      }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-xl cursor-pointer min-h-[38px] ${
-                        activeTab === 'matches'
-                          ? 'bg-stone-100 text-stone-900'
-                          : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900'
-                      }`}
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-[#F25C2A]" />
-                      AI Skill Match
-                    </button>
                   </div>
 
                   <div className="mt-2 pt-2 border-t border-stone-100 px-1.5 space-y-0.5">
@@ -1171,7 +1160,23 @@ function WorkspaceApp() {
                       }`}
                     >
                       <History className="w-3.5 h-3.5 text-stone-500" />
-                      ChangeLogs &amp; Docs
+                      ChangeLog
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        setActiveTab('guide');
+                      }}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-xl cursor-pointer min-h-[38px] ${
+                        activeTab === 'guide'
+                          ? 'bg-stone-100 text-stone-900'
+                          : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900'
+                      }`}
+                    >
+                      <BookOpenText className="w-3.5 h-3.5 text-stone-500" />
+                      Workspace Guide
                     </button>
                   </div>
                 </div>
@@ -1334,24 +1339,6 @@ function WorkspaceApp() {
               onDeleteNote={handleDeleteNote}
               seeding={seeding}
             />
-          ) : activeTab === 'matches' ? (
-            <SkillMatchView
-              currentMember={currentMember}
-              existingOpportunities={opportunities}
-              defaultCurrency={activeTeam.currency}
-              onSaveProfileSkills={async (specialtyText) => {
-                if (!currentMember) return;
-                await updateMemberDetails(activeTeam.id, currentMember, {
-                  specialty: specialtyText,
-                });
-              }}
-              onQuickImportMatch={handleQuickSkillMatchImport}
-              onCustomizeMatch={(draft) => {
-                setEditingOpp(null);
-                setDraftOpp(draft);
-                setModalOpen(true);
-              }}
-            />
           ) : activeTab === 'payments' ? (
             <div className="space-y-6">
               <div className="flex items-center justify-between gap-4">
@@ -1391,7 +1378,9 @@ function WorkspaceApp() {
               onDeleteEntry={handleDeleteLogbookEntry}
             />
           ) : activeTab === 'changelog' ? (
-            <ChangeLogView />
+            <ChangeLogView initialSection="history" />
+          ) : activeTab === 'guide' ? (
+            <ChangeLogView initialSection="guide" />
           ) : activeTab === 'team' ? (
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -1838,7 +1827,6 @@ function WorkspaceApp() {
             activeTab === 'resources' ||
             activeTab === 'logbook' ||
             activeTab === 'changelog' ||
-            activeTab === 'matches' ||
             activeTab === 'team'
               ? 'text-[#F25C2A]'
               : 'text-stone-600'

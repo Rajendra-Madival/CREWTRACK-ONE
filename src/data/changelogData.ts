@@ -63,7 +63,7 @@ export const VERSION_HISTORY_ENTRIES: VersionHistoryEntry[] = [
   {
     id: 'v2.4',
     version: 'v2.4',
-    summary: 'Integrated Kokonut UI Page-Flip Docs & Linear-inspired design polish',
+    summary: 'Interactive documentation reader & interface polish',
     author: 'CrewTrack Team',
     dateLabel: 'Nov 28, 2026',
     category: 'UI/UX',
@@ -76,12 +76,11 @@ export const VERSION_HISTORY_ENTRIES: VersionHistoryEntry[] = [
   {
     id: 'v2.3',
     version: 'v2.3',
-    summary: 'AI Resume Skill Matcher, live Unstop/Devpost importer & multi-currency fee splits',
+    summary: 'Live event importer & multi-currency fee splits',
     author: 'CrewTrack Team',
     dateLabel: 'Nov 28, 2026',
     category: 'Feature',
     details: [
-      'Added resume parsing and live AI Skill Match scoring to recommend relevant hackathons and internships.',
       'Built live Unstop and Devpost opportunity discovery with one-click quick import or prefilled editing.',
       'Implemented automatic multi-currency fee splitting across INR, USD, EUR, GBP, and SGD.',
     ],
@@ -89,12 +88,12 @@ export const VERSION_HISTORY_ENTRIES: VersionHistoryEntry[] = [
   {
     id: 'v2.0',
     version: 'v2.0',
-    summary: 'Real-time Firebase Firestore sync & multi-team invite workspaces',
+    summary: 'Real-time team sync & multi-team invite workspaces',
     author: 'CrewTrack Team',
     dateLabel: 'Nov 20, 2026',
     category: 'Core',
     details: [
-      'Migrated shared team ledgers, members, quick notes, resources, and notifications to real-time Firestore.',
+      'Migrated shared team ledgers, members, quick notes, resources, and notifications to real-time team sync.',
       'Added Google sign-in and multi-workspace team switching using shareable CREW invite codes.',
     ],
   },
@@ -106,14 +105,14 @@ export const VERSION_HISTORY_ENTRIES: VersionHistoryEntry[] = [
     dateLabel: 'Nov 10, 2026',
     category: 'Core',
     details: [
-      'Shipped the core SPA built on React, Vite, TypeScript, and Tailwind CSS.',
+      'Shipped the core workspace with responsive event, deadline, and team views.',
       'Launched Table, Cards, and Calendar deadline views alongside urgent deadline alerts.',
     ],
   },
   {
     id: 'v0.1',
     version: 'v0.1',
-    summary: 'Day 1 architectural blueprint & core team ledger schema',
+    summary: 'Initial workspace blueprint & core team structure',
     author: 'CrewTrack Team',
     dateLabel: 'Nov 1, 2026',
     category: 'Planning',
@@ -140,14 +139,13 @@ export const DOCUMENTATION_PAGES: PageFlipDocument[] = [
   },
   {
     id: 'discovery',
-    title: 'Live Import & AI Skill Match',
+    title: 'Live Opportunity Import',
     subtitle: 'Find and track relevant hackathons and internships faster',
-    badge: 'Discovery & AI',
+    badge: 'Discovery',
     dateAdded: 'Nov 29, 2026',
     version: 'v2.3+',
     content: [
       'Open Import in the Opportunities header to browse live Unstop and Devpost listings and add them in one click.',
-      'Upload or paste your skills in AI Skill Match to rank opportunities tailored to your squad’s technical stack.',
       'Paste any event URL or poster image inside Add Opportunity to auto-fill dates, organizer details, and team size limits.',
     ],
   },

@@ -138,8 +138,8 @@ export type SidebarTab =
   | 'urgent'
   | 'resources'
   | 'logbook'
-  | 'matches'
   | 'team'
+  | 'guide'
   | 'changelog';
 
 export type LogbookCategory =
